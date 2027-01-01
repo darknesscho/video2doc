@@ -12,11 +12,13 @@ from .base import (
     register,
 )
 from .faster_whisper import FasterWhisperProvider
+from .mlx_whisper import MLXWhisperProvider
 from .openai_compat import OpenAICompatibleProvider
 
 __all__ = [
     "ASRProvider",
     "FasterWhisperProvider",
+    "MLXWhisperProvider",
     "OpenAICompatibleProvider",
     "ProgressFn",
     "ProviderStatus",
