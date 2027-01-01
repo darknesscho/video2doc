@@ -24,7 +24,7 @@ class WriteStage(Stage):
             "write": config.write.model_dump(exclude={"review", "max_rewrites"}),
             "llm": config.llm.model_dump(),
             "render_title": config.render.title,
-            "prompt_version": 5,
+            "prompt_version": 6,
         }
 
     def skip(self, ctx: Context) -> str | None:
