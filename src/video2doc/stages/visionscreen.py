@@ -31,14 +31,18 @@ from ..writing import make_llm
 VISION_SYSTEM = """你是视频图文教程的画面审核员。用户会给你一张视频截图，以及该时刻的旁白文字。
 请判断这张截图是否值得插入图文教程。
 
+判断的核心是：这张画面有没有「独立于口播的信息」？按以下顺序考虑：
+
 值得保留（verdict=keep）：
 - 板书、PPT、图表、代码、软件界面等有信息量的画面
+- 画面上叠加了关键词、标题或概念词的画面——即使同时有人出镜，只要这些字是画面要传达的核心概念（比如大号发光字强调某个词），就保留
 - 梗图、表情包、趣味画面：即使文字很少，但只要有趣、能增添教程趣味，就保留
 
 不值得保留（verdict=drop）：
 - 空镜头、与正文无关的画面
-- 真人出镜口播镜头（对着头说话的画面）
 - 纯装饰、无信息量的画面
+- 真人出镜口播镜头，但画面上除了烧录字幕外没有任何标题、关键词、图表或演示内容
+  （注意：底部普通字幕只是口播的文字化，不算信息层；只有人在说话、没有额外视觉信息的画面才弃）
 
 只输出一个 JSON 对象：
 {"verdict": "keep" 或 "drop", "reason": "一句话理由", "description": "verdict=keep 时用一句话描述画面内容（供教程图注使用）；verdict=drop 时留空字符串"}"""
@@ -47,7 +51,7 @@ VISION_SYSTEM = """你是视频图文教程的画面审核员。用户会给你�
 class VisionScreenStage(Stage):
     name = "visionscreen"
     title = "视觉过筛"
-    version = 1
+    version = 2
     requires = ("align",)
 
     def params(self, config: Config) -> dict:
@@ -150,7 +154,9 @@ def _screen_one(
     except OSError:
         return {"keep": True, "reason": "帧文件读不到，默认保留", "description": ""}
 
-    cache_key = f"{content_hash}|{ctx.config.llm.model}|{cfg.max_width}|{cfg.jpeg_quality}"
+    # 缓存键含提示词指纹：提示词一变，旧判定自动作废，不会吃陈粮
+    prompt_fp = hashlib.sha256(VISION_SYSTEM.encode("utf-8")).hexdigest()[:8]
+    cache_key = f"{prompt_fp}|{content_hash}|{ctx.config.llm.model}|{cfg.max_width}|{cfg.jpeg_quality}"
     if cache_key in cache:
         return cache[cache_key]
 
