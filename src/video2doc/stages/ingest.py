@@ -194,6 +194,52 @@ def _download_hint(url: str, message: str) -> str:
     )
 
 
+def _read_cookie_file(path: Path) -> dict[str, str]:
+    """从 Netscape cookies.txt 读 bilibili 域的 name=value。"""
+    cookies: dict[str, str] = {}
+    try:
+        for line in path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            parts = line.split("\t")
+            if len(parts) != 7:
+                continue
+            if "bilibili" not in parts[0].lower():
+                continue
+            cookies[parts[5]] = parts[6]
+    except OSError:
+        pass
+    return cookies
+
+
+def _probe_bili_login(cookie_path: Path) -> bool | None:
+    """用 cookie 文件探 B站登录态。True=有效 / False=失效 / None=探不了（不拦截）。"""
+    cookies = _read_cookie_file(cookie_path)
+    if not cookies:
+        return None
+    try:
+        import httpx
+
+        r = httpx.get(
+            "https://api.bilibili.com/x/web-interface/nav",
+            headers={
+                "User-Agent": ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"
+                               " AppleWebKit/537.36 (KHTML, like Gecko)"
+                               " Chrome/131.0.0.0 Safari/537.36"),
+                "Referer": "https://www.bilibili.com/",
+                "Cookie": "; ".join(f"{k}={v}" for k, v in cookies.items()),
+            },
+            timeout=15,
+        )
+        data = r.json()
+    except Exception:
+        return None  # 网络/接口抽风不拦截，让 yt-dlp 自己去碰壁
+    if data.get("code") in (0, -101):
+        return bool((data.get("data") or {}).get("isLogin"))
+    return None
+
+
 def _ingest_url(ctx: Context, url: str) -> SourceInfo:
     config = ctx.config
     url = _resolve_douyin_url(ctx, url)
@@ -238,6 +284,14 @@ def _ingest_url(ctx: Context, url: str) -> SourceInfo:
                 hint="检查 video.cookies_file，或改用 video.cookies_from_browser。",
             )
         options["cookiefile"] = str(cookie_path)
+        # B站目标先探登录态：确认失效才停、要用户重导（与 bili-digest 同机制）
+        if "bilibili.com" in url or "b23.tv" in url:
+            if _probe_bili_login(cookie_path) is False:
+                raise StageError(
+                    "B站 cookie 已失效（nav 探测 isLogin=false）",
+                    hint="在终端重跑 bili-digest 的 scripts/export_cookies.py 导出最新 cookie 后再继续；"
+                         "或临时注释掉 video.cookies_file 以游客身份继续（AI 字幕与高清晰度会失效）。",
+                )
     elif config.video.cookies_from_browser:
         options["cookiesfrombrowser"] = (config.video.cookies_from_browser,)
 
