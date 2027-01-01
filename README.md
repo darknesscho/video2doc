@@ -4,6 +4,19 @@
 
 输入一条 B 站 / YouTube / 抖音链接（抖音支持直接粘贴分享文本）或本地视频，输出一份可以直接发布的学习笔记：结构化的章节、可跳回原片的时间戳、关键画面截图。
 
+> **📌 本仓库定制说明（基于上游 [volicano/video2doc](https://github.com/volicano/video2doc)）**
+>
+> 这是一个个人 fork，在原管线之上做了以下定制；升级上游时可按本清单重打补丁：
+>
+> 1. **离线中文 ASR（mlx-whisper）**——新增 Apple Silicon 本地语音识别 provider（whisper-large-v3-turbo / MLX），全程离线、不依赖云端。
+> 2. **Apple Vision OCR**——新增 macOS 自带 Vision 框架的画面文字识别 provider，神经引擎加速、零模型下载。
+> 3. **B站 AI 字幕兼容**——`subtitles.py` 接受 `ai-zh` 语言码（上游会拒收 B站 AI 字幕）。
+> 4. **B站登录态预检**——`stages/ingest.py` 下载前探测 cookie 有效性，确认失效才报错，避免误伤。
+> 5. **配图交给 LLM 裁量**——写作提示词改为「板书/图表/代码/界面尽量全插，空镜与低信息出镜不插」，选图判断由模型完成。
+> 6. **灯箱 + 原图外链**——渲染层新增点击放大灯箱（双指捏合缩放、单指平移、滚轮缩放）；`embed_images=false` 时 HTML 用相对路径引用 1920 原图、不再 base64 内嵌（单页 ~2.4MB → ~50KB）。
+> 7. **视觉过筛阶段（visionscreen）**——新增管线阶段：把「文字稀烂/像字幕」的帧压到 960px 交视觉模型裁决，判据是**「图是否在图解旁白」**——图解旁白的留、与旁白无关的空镜/纯出镜弃；梗图保留并生成一句话描述供图注。
+> 8. **LLM provider 多模态**——`complete_json` 增加 `images` 参数，支持把图片发给视觉模型（visionscreen 依赖）。
+
 [![CI](https://github.com/volicano/video2doc/actions/workflows/ci.yml/badge.svg)](https://github.com/volicano/video2doc/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/video2doc.svg)](https://pypi.org/project/video2doc/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
