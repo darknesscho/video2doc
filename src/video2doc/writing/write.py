@@ -202,9 +202,11 @@ def sanitize_markdown(markdown: str, image_count: int) -> str:
         return match.group(0) if 1 <= index <= image_count else ""
 
     text = IMG_RE.sub(replace, text)
-    if image_count and not IMG_RE.search(text):
-        # 有图却没用：补在最后，至少保证图文教程里有图
-        text = text.rstrip() + "\n\n[[img:1]]"
+    cited = {int(m.group(1)) for m in IMG_RE.finditer(text)}
+    missing = [i for i in range(1, image_count + 1) if i not in cited]
+    if missing:
+        # 有图没用全：一律补在末尾，保证筛出来的图一张不落进正文
+        text = text.rstrip() + "\n\n" + "\n\n".join(f"[[img:{i}]]" for i in missing)
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
 
