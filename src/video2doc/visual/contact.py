@@ -7,12 +7,8 @@
 
 from __future__ import annotations
 
-import base64
 import html
-import io
 from pathlib import Path
-
-from PIL import Image
 
 from ..schema import Alignment, FrameSelection, OCRResult, SourceInfo, Transcript
 from ..utils.common import hms
@@ -148,10 +144,11 @@ def _card(
     job_dir: Path,
     link: str | None,
 ) -> str:
-    image = _thumbnail(job_dir / moment.image)
+    image_rel = moment.image
+    image_abs = job_dir / image_rel
     shot = (
-        f'<img src="{image}" alt="画面 {html.escape(hms(moment.time))}">'
-        if image
+        f'<img src="{html.escape(image_rel)}" alt="画面 {html.escape(hms(moment.time))}" loading="lazy">'
+        if image_abs.exists()
         else '<span class="meta">图片缺失</span>'
     )
 
@@ -255,23 +252,6 @@ def _chart(selection: FrameSelection) -> str:
         f"{grid}{polyline('edge', '#2563eb')}{polyline('skin', '#ef4444')}"
         f"{marks}{labels}</svg>"
     )
-
-
-def _thumbnail(path: Path, width: int = 480) -> str:
-    if not path.exists():
-        return ""
-    try:
-        with Image.open(path) as image:
-            rgb = image.convert("RGB")
-            if rgb.width > width:
-                ratio = width / rgb.width
-                rgb = rgb.resize((width, max(1, round(rgb.height * ratio))), Image.LANCZOS)
-            buffer = io.BytesIO()
-            rgb.save(buffer, "WEBP", quality=72, method=4)
-    except OSError:
-        return ""
-    payload = base64.b64encode(buffer.getvalue()).decode("ascii")
-    return f"data:image/webp;base64,{payload}"
 
 
 def _video_link(source: SourceInfo | None) -> str | None:

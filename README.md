@@ -14,8 +14,9 @@
 > 4. **B站登录态预检**——`stages/ingest.py` 下载前探测 cookie 有效性，确认失效才报错，避免误伤。
 > 5. **配图交给 LLM 裁量**——写作提示词改为「板书/图表/代码/界面尽量全插，空镜与低信息出镜不插」，选图判断由模型完成。
 > 6. **灯箱 + 原图外链**——渲染层新增点击放大灯箱（双指捏合缩放、单指平移、滚轮缩放）；`embed_images=false` 时 HTML 用相对路径引用 1920 原图、不再 base64 内嵌（单页 ~2.4MB → ~50KB）。
-> 7. **视觉过筛阶段（visionscreen）**——新增管线阶段：把「文字稀烂/像字幕」的帧压到 960px 交视觉模型裁决，判据是**「图是否在图解旁白」**——图解旁白的留、与旁白无关的空镜/纯出镜弃；梗图保留并生成一句话描述供图注。
-> 8. **LLM provider 多模态**——`complete_json` 增加 `images` 参数，支持把图片发给视觉模型（visionscreen 依赖）。
+> 7. **preview.html 外链化**——align 阶段的验收调试页同样从 base64 内嵌缩略图改为相对路径直接引用 `frames/` 原图（~977KB → ~66KB），图不再压进 HTML。
+> 8. **视觉过筛阶段（visionscreen）**——新增管线阶段：把「文字稀烂/像字幕」的帧压到 960px 交视觉模型裁决，判据是**「图是否在图解旁白」**——图解旁白的留、与旁白无关的空镜/纯出镜弃；梗图保留并生成一句话描述供图注。
+> 9. **LLM provider 多模态**——`complete_json` 增加 `images` 参数，支持把图片发给视觉模型（visionscreen 依赖）。
 
 [![CI](https://github.com/volicano/video2doc/actions/workflows/ci.yml/badge.svg)](https://github.com/volicano/video2doc/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/video2doc.svg)](https://pypi.org/project/video2doc/)
