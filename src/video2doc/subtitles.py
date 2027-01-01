@@ -135,7 +135,7 @@ def pick_subtitle(subs: list[SubtitleFile], preferred: str = "zh") -> SubtitleFi
         value = 0
         if lang == preferred.lower():
             value = 5
-        elif lang.split("-")[0] == base:
+        elif base in lang.split("-"):  # 覆盖 B站 AI 字幕的 ai-zh（第二段是 zh）；zh-CN 等原行为不变
             value = 4
         elif lang.startswith("zh"):
             value = 3
