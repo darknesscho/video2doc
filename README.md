@@ -83,7 +83,7 @@ pip install video2doc
 从源码安装（参与开发）：
 
 ```bash
-git clone https://github.com/volicano/video2doc
+git clone https://github.com/darknesscho/video2doc
 cd video2doc
 pip install -e ".[dev,local,ocr]"
 # 有 NVIDIA 显卡时加 gpu extra
