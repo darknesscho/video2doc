@@ -34,6 +34,7 @@ class OpenAICompatibleLLM(LLMProvider):
         user: str,
         *,
         progress: ProgressFn | None = None,
+        images: list[str] | None = None,
     ) -> dict[str, Any]:
         import httpx
 
@@ -48,6 +49,16 @@ class OpenAICompatibleLLM(LLMProvider):
 
         endpoint = self.config.base_url.rstrip("/") + "/chat/completions"
         headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+
+        def _user_content(text: str) -> Any:
+            # 多模态：有图时 user content 是 [text, image_url...] 数组
+            if not images:
+                return text
+            content: list[dict[str, Any]] = [{"type": "text", "text": text}]
+            for url in images:
+                content.append({"type": "image_url", "image_url": {"url": url}})
+            return content
+
         user_prompt = user
         last_error = ""
 
@@ -56,7 +67,7 @@ class OpenAICompatibleLLM(LLMProvider):
                 "model": self.config.model,
                 "messages": [
                     {"role": "system", "content": system},
-                    {"role": "user", "content": user_prompt},
+                    {"role": "user", "content": _user_content(user_prompt)},
                 ],
                 "temperature": self.config.temperature,
                 "max_tokens": self.config.max_tokens,

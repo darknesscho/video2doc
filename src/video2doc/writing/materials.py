@@ -181,6 +181,9 @@ def image_digest(moment: VisualMoment) -> str:
 
     普通画面压成一行，省 token；代码画面保留换行和缩进，否则模型没法还原代码。
     """
+    if moment.vision_note:
+        # 视觉过筛保留的梗图/趣味画面：OCR 多半是噪声，用视觉模型的一句话描述更准
+        return f"【趣味画面】{moment.vision_note}"
     text = moment.ocr_text.strip()
     if not text:
         return ""

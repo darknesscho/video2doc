@@ -235,6 +235,9 @@ class VisualMoment(BaseModel):
     spoken_text: str = ""
     utterances: int = 0
     extended: bool = False
+    # 视觉过筛保留的梗图/趣味画面，由视觉模型生成的一句话内容描述，
+    # 写作阶段用它替代噪声 OCR 作为图注依据
+    vision_note: str = ""
 
 
 class Alignment(BaseModel):

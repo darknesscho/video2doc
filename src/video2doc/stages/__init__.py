@@ -10,6 +10,7 @@ from .ocr import OCRStage
 from .render import RenderStage
 from .segment import SegmentStage
 from .transcript import TranscriptStage
+from .visionscreen import VisionScreenStage
 from .write import WriteStage
 
 
@@ -24,6 +25,7 @@ def default_stages() -> list:
         OCRStage(),
         AlignStage(),
         SegmentStage(),
+        VisionScreenStage(),
         WriteStage(),
         CritiqueStage(),
         RenderStage(),
@@ -41,6 +43,7 @@ __all__ = [
     "RenderStage",
     "SegmentStage",
     "TranscriptStage",
+    "VisionScreenStage",
     "WriteStage",
     "default_stages",
 ]

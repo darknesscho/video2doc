@@ -163,6 +163,20 @@ class NetworkConfig(Section):
     proxy: str | None = None
 
 
+class VisionScreenConfig(Section):
+    # 关掉则所有画面原样进入写作阶段（不做视觉过筛）
+    enabled: bool = True
+    # 送视觉模型前把图压到多宽 / JPEG 质量（省 token，960/85 足够看清内容）
+    max_width: int = 960
+    jpeg_quality: int = 85
+    # 闸门：画面文字少于这个字数 → 送视觉模型判断
+    min_ocr_chars: int = 20
+    # 闸门：画面文字与该时刻口播的重合度（4-gram 命中率）达到它 → 视为字幕截图，送视觉模型
+    subtitle_overlap: float = 0.6
+    # 分类任务要稳定，温度压低
+    temperature: float = 0.1
+
+
 class Config(Section):
     video: VideoConfig = Field(default_factory=VideoConfig)
     asr: ASRConfig = Field(default_factory=ASRConfig)
@@ -172,6 +186,7 @@ class Config(Section):
     write: WriteConfig = Field(default_factory=WriteConfig)
     render: RenderConfig = Field(default_factory=RenderConfig)
     network: NetworkConfig = Field(default_factory=NetworkConfig)
+    visionscreen: VisionScreenConfig = Field(default_factory=VisionScreenConfig)
 
     @property
     def hash(self) -> str:

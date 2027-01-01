@@ -55,8 +55,12 @@ class LLMProvider(ABC):
         user: str,
         *,
         progress: ProgressFn | None = None,
+        images: list[str] | None = None,
     ) -> dict[str, Any]:
-        """返回一个 JSON 对象。实现方负责重试与容错。"""
+        """返回一个 JSON 对象。实现方负责重试与容错。
+
+        images 为 data URI 列表（多模态输入）；不支持视觉的实现应忽略或报错。
+        """
 
 
 _REGISTRY: dict[str, type[LLMProvider]] = {}

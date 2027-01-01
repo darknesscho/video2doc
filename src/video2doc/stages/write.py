@@ -14,8 +14,8 @@ from ..writing.write import write_document
 class WriteStage(Stage):
     name = "write"
     title = "逐节写作"
-    version = 5
-    requires = ("segment", "align")
+    version = 6
+    requires = ("segment", "visionscreen")
 
     def params(self, config: Config) -> dict:
         return {
@@ -24,7 +24,7 @@ class WriteStage(Stage):
             "write": config.write.model_dump(exclude={"review", "max_rewrites"}),
             "llm": config.llm.model_dump(),
             "render_title": config.render.title,
-            "prompt_version": 6,
+            "prompt_version": 7,
         }
 
     def skip(self, ctx: Context) -> str | None:
@@ -34,7 +34,9 @@ class WriteStage(Stage):
 
     def run(self, ctx: Context) -> BaseModel:
         segmentation = ctx.load("segment", Segmentation)
-        alignment = ctx.load("align", Alignment)
+        # 画面清单来自视觉过筛阶段（已剔除空镜/出镜帧，梗图带描述）；
+        # visionscreen 未启用时它原样透传 align 的结果。
+        alignment = ctx.load("visionscreen", Alignment)
         transcript = load_transcript(ctx)
         source = ctx.load("ingest", SourceInfo) if _done(ctx, "ingest") else None
         language = resolve_language(ctx.config, transcript)
