@@ -1,3 +1,4 @@
+from .apple_vision import AppleVisionProvider
 from .base import (
     OCRProvider,
     ProviderStatus,
@@ -11,6 +12,7 @@ from .rapidocr import RapidOCRProvider
 
 __all__ = [
     "OCRProvider",
+    "AppleVisionProvider",
     "ProviderStatus",
     "RapidOCRProvider",
     "available_providers",

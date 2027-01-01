@@ -85,7 +85,7 @@ class LLMConfig(Section):
 
 
 class OCRConfig(Section):
-    provider: str = "auto"  # auto | rapidocr | none
+    provider: str = "auto"  # auto | rapidocr | apple-vision | none
     language: str = "ch"
     # 低于这个置信度的文字块直接丢掉，避免把噪声当内容
     min_confidence: float = 0.5
