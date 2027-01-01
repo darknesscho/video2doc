@@ -132,6 +132,119 @@ footer p { margin:.35rem 0; }
 """
 
 
+# 灯箱：点图放大 + 双指捏合缩放 + 单指拖动。独立常量，避免和 build_html 的 f-string 花括号冲突。
+_LIGHTBOX_CSS = """
+img.zoomable { cursor:zoom-in; }
+.lightbox { display:none; position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.92);
+  align-items:center; justify-content:center; overflow:hidden; touch-action:none; }
+.lightbox.open { display:flex; }
+.lightbox img { max-width:96vw; max-height:96vh; object-fit:contain; cursor:zoom-in;
+  transform-origin:center center; user-select:none; -webkit-user-drag:none; will-change:transform; }
+.lightbox-close { position:fixed; top:10px; right:14px; z-index:1001; width:42px; height:42px;
+  border:none; border-radius:50%; background:rgba(255,255,255,.16); color:#fff; font-size:26px;
+  line-height:1; cursor:pointer; }
+.lightbox-hint { position:fixed; bottom:14px; left:50%; transform:translateX(-50%); z-index:1001;
+  color:rgba(255,255,255,.55); font-size:12px; pointer-events:none; white-space:nowrap; }
+"""
+
+_LIGHTBOX_HTML = """
+<div id="lightbox" class="lightbox" aria-hidden="true">
+  <img id="lightbox-img" src="" alt="">
+  <button id="lightbox-close" class="lightbox-close" aria-label="关闭">&times;</button>
+  <div class="lightbox-hint">双指缩放 · 单指拖动 · 点空白关闭</div>
+</div>
+"""
+
+_LIGHTBOX_JS = """
+(function () {
+  var lb = document.getElementById('lightbox');
+  if (!lb) return;
+  var img = document.getElementById('lightbox-img');
+  var closeBtn = document.getElementById('lightbox-close');
+  var scale = 1, tx = 0, ty = 0;
+  var pinch0 = 0, pinchScale0 = 1, pan0 = null;
+
+  function apply() { img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')'; }
+  function reset() { scale = 1; tx = 0; ty = 0; apply(); }
+  function open(src) {
+    img.src = src; lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden'; reset();
+  }
+  function close() {
+    lb.classList.remove('open'); lb.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = ''; img.removeAttribute('src');
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t && t.classList && t.classList.contains('zoomable')) {
+      e.preventDefault(); open(t.currentSrc || t.src);
+    }
+  });
+  closeBtn.addEventListener('click', function (e) { e.stopPropagation(); close(); });
+  lb.addEventListener('click', function (e) { if (e.target === lb) close(); });
+
+  function dist(t) {
+    var dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
+  img.addEventListener('touchstart', function (e) {
+    if (e.touches.length === 2) { pinch0 = dist(e.touches); pinchScale0 = scale; }
+    else if (e.touches.length === 1) {
+      pan0 = { x: e.touches[0].clientX, y: e.touches[0].clientY, tx: tx, ty: ty };
+    }
+  }, { passive: true });
+
+  img.addEventListener('touchmove', function (e) {
+    e.preventDefault();
+    if (e.touches.length === 2 && pinch0) {
+      var s = pinchScale0 * dist(e.touches) / pinch0;
+      scale = Math.min(6, Math.max(1, s));
+      if (scale === 1) { tx = 0; ty = 0; }
+      apply();
+    } else if (e.touches.length === 1 && pan0 && scale > 1) {
+      tx = pan0.tx + (e.touches[0].clientX - pan0.x);
+      ty = pan0.ty + (e.touches[0].clientY - pan0.y);
+      apply();
+    }
+  }, { passive: false });
+
+  img.addEventListener('touchend', function (e) {
+    if (e.touches.length === 0) { pinch0 = 0; pan0 = null; }
+    else if (e.touches.length === 1) {
+      pinch0 = 0;
+      pan0 = { x: e.touches[0].clientX, y: e.touches[0].clientY, tx: tx, ty: ty };
+    }
+  });
+
+  lb.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    var ns = Math.min(6, Math.max(1, scale * (e.deltaY < 0 ? 1.15 : 0.87)));
+    scale = ns;
+    if (scale === 1) { tx = 0; ty = 0; }
+    apply();
+  }, { passive: false });
+
+  var dragging = false, dsx = 0, dsy = 0, dtx = 0, dty = 0;
+  img.addEventListener('mousedown', function (e) {
+    if (scale > 1) { dragging = true; dsx = e.clientX; dsy = e.clientY; dtx = tx; dty = ty; e.preventDefault(); }
+  });
+  window.addEventListener('mousemove', function (e) {
+    if (dragging) { tx = dtx + (e.clientX - dsx); ty = dty + (e.clientY - dsy); apply(); }
+  });
+  window.addEventListener('mouseup', function () { dragging = false; });
+
+  img.addEventListener('dblclick', function (e) {
+    e.preventDefault();
+    if (scale > 1) { reset(); } else { scale = 2.5; apply(); }
+  });
+
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+})();
+"""
+
+
 def build_html(
     document: Document,
     source: SourceInfo | None,
@@ -160,7 +273,7 @@ def build_html(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="video2doc">
 <title>{html.escape(page_title)}</title>
-<style>{_CSS}</style>
+<style>{_CSS}{_LIGHTBOX_CSS}</style>
 </head>
 <body>
 <div class="wrap">
@@ -180,6 +293,8 @@ def build_html(
 {footer}
 </footer>
 </div>
+{_LIGHTBOX_HTML}
+<script>{_LIGHTBOX_JS}</script>
 </body>
 </html>
 """
@@ -321,7 +436,7 @@ def _figure_html(
     note = f'<span class="note">画面文字：{html.escape(caption)}</span>' if caption else ""
     alt = html.escape(f"{title} 画面 {hms(ref.time)}")
     return (
-        f'<figure>\n<img src="{html.escape(src, quote=True)}" alt="{alt}" loading="lazy">\n'
+        f'<figure>\n<img class="zoomable" src="{html.escape(src, quote=True)}" alt="{alt}" loading="lazy">\n'
         f'<figcaption><span class="ts">{stamp}</span>{note}</figcaption>\n</figure>'
     )
 
